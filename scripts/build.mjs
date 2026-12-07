@@ -2,7 +2,7 @@ import { cpSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } fr
 import { extname, join, relative, resolve } from 'node:path'
 
 /**
- * 发布构建：把 web/ 原样拷贝到 dist/，只把上游写死的绝对资源路径换成部署前缀 + 站点根。
+ * 发布构建：把 web/ 原样拷贝到 dist/，只把上游写死的绝对资源路径换成部署前缀。
  *
  * 上游的来源有两种，必须按这个顺序处理：
  *   CDN 绝对地址  https://web.hycdn.cn/arknights/webview/
@@ -10,6 +10,8 @@ import { extname, join, relative, resolve } from 'node:path'
  * 前者包含后者，先换前者，否则会换出双份前缀。
  *
  * 前缀由 PAGES_BASE_PATH 提供（CI 里由 workflow 注入），空串表示部署在根路径。
+ * dist/ 内部是扁平结构（assets/、*.js、*.css 直接位于 dist 根），Pages 把 dist 挂到
+ * /<repo>/ 下，所以资源地址就是 <prefix>/<文件>，不再带 /arknights/webview/ 这一层。
  * 除此之外不触碰任何文件内容；取数地址的改动在 web/ 里已经做好。
  */
 
@@ -23,7 +25,7 @@ const SLOT = '@@BASE@@'
 const TEXT_EXT = new Set(['.html', '.js', '.css', '.json', '.svg'])
 
 const PREFIX = (process.env.PAGES_BASE_PATH || '/').replace(/\/+$/, '')
-const target = `${PREFIX}${MIRROR}`
+const target = `${PREFIX}/`
 
 function rewrite(text) {
   return text.split(CDN_BASE).join(SLOT).split(MIRROR).join(SLOT).split(SLOT).join(target)
